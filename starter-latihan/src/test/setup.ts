@@ -4,6 +4,7 @@ import '@testing-library/jest-dom/vitest';
 delete process.env.TARGET_11;
 delete process.env.LATIHAN_DIR;
 delete process.env.INCLUDE_BONUS;
+import { transferableAbortController } from 'node:util';
 import { cleanup } from '@testing-library/react';
 import { server } from '@/mocks/server';
 import { resetDb } from '@/mocks/handlers';
@@ -19,6 +20,22 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
     this.removeAttribute('open');
     this.dispatchEvent(new Event('close'));
   };
+}
+
+// Di Node 24, fetch() menolak AbortSignal milik jsdom ("Expected signal to be an instance of AbortSignal").
+// Pakai AbortController/AbortSignal asli Node supaya `fetch(url, { signal })` dan TanStack Query bekerja.
+const signalAccepted = (() => {
+  try {
+    new Request('http://localhost', { signal: new AbortController().signal });
+    return true;
+  } catch {
+    return false;
+  }
+})();
+if (!signalAccepted) {
+  const controller = transferableAbortController();
+  globalThis.AbortController = controller.constructor as typeof AbortController;
+  globalThis.AbortSignal = controller.signal.constructor as typeof AbortSignal;
 }
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));

@@ -14,6 +14,8 @@ export function DeclineQuick({ claimId }: { claimId: string }) {
     onSuccess: updated => {
       key.current = crypto.randomUUID();
       queryClient.setQueryData(claimQueries.detail(claimId).queryKey, updated);
+      void queryClient.invalidateQueries({ queryKey: claimQueries.all });
+      void queryClient.invalidateQueries({ queryKey: ['my-work'] });
     },
   });
 

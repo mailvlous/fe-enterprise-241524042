@@ -1,3 +1,3 @@
 export function PendingBadge({ count }: { count: number }) {
-  return <>{count && <span role="status">{count} menunggu</span>}</>;
+  return <>{count > 0 && <span role="status">{count} menunggu</span>}</>;
 }

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getClaim } from '@/api/claims';
 import { STATUS_LABEL } from '@/domain/claim';
 import { DocumentsTab } from './DocumentsTab';
+import { TabErrorBoundary } from './TabErrorBoundary';
 import { TimelineTab } from './TimelineTab';
 
 const TABS = ['Ringkasan', 'Dokumen', 'Timeline'] as const;
@@ -31,9 +32,11 @@ export function ClaimFile({ claimId }: { claimId: string }) {
         ))}
       </div>
       <div role="tabpanel" aria-label={tab}>
-        {tab === 'Ringkasan' && <SummaryTab claimId={claimId} />}
-        {tab === 'Dokumen' && <DocumentsTab claimId={claimId} />}
-        {tab === 'Timeline' && <TimelineTab claimId={claimId} />}
+        <TabErrorBoundary key={tab} name={tab}>
+          {tab === 'Ringkasan' && <SummaryTab claimId={claimId} />}
+          {tab === 'Dokumen' && <DocumentsTab claimId={claimId} />}
+          {tab === 'Timeline' && <TimelineTab claimId={claimId} />}
+        </TabErrorBoundary>
       </div>
     </div>
   );

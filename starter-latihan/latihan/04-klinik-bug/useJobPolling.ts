@@ -10,15 +10,21 @@ export function useJobPolling(
   const [status, setStatus] = useState<JobStatus>('RUNNING');
 
   useEffect(() => {
+    let stopped = false;
     const id = setInterval(async () => {
-      if (status === 'DONE') {
+      if (stopped) return;
+      const next = await getStatus(jobId);
+      if (next === 'DONE') {
+        stopped = true;
         clearInterval(id);
-        return;
       }
-      setStatus(await getStatus(jobId));
+      setStatus(next);
     }, intervalMs);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    return () => {
+      stopped = true;
+      clearInterval(id);
+    };
+  }, [jobId, getStatus, intervalMs]);
 
   return status;
 }

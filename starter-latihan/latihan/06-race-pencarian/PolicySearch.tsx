@@ -13,7 +13,19 @@ export function PolicySearch() {
       setResults([]);
       return;
     }
-    searchPolicies(q).then(setResults);
+    const controller = new AbortController();
+    const id = setTimeout(() => {
+      searchPolicies(q, controller.signal)
+        .then(setResults)
+        .catch((err: unknown) => {
+          if (err instanceof Error && err.name === 'AbortError') return;
+          throw err;
+        });
+    }, DEBOUNCE_MS);
+    return () => {
+      clearTimeout(id);
+      controller.abort();
+    };
   }, [q]);
 
   return (

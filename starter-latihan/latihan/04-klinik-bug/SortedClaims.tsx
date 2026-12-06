@@ -1,7 +1,7 @@
 import type { ClaimSummary } from '@/domain/claim';
 
 export function SortedClaims({ claims }: { claims: ClaimSummary[] }) {
-  const sorted = claims.sort((a, b) => a.claimNumber.localeCompare(b.claimNumber));
+  const sorted = [...claims].sort((a, b) => a.claimNumber.localeCompare(b.claimNumber));
   return (
     <ol>
       {sorted.map(c => (

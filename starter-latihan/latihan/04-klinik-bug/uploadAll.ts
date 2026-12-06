@@ -3,20 +3,18 @@ export interface UploadResult {
   failed: string[];
 }
 
-// Dipanggil lalu: `const r = await uploadAll(files, upload); toast(\`Selesai, ${r.failed.length} gagal\`)`
 export async function uploadAll(
   files: { name: string }[],
   upload: (file: { name: string }) => Promise<void>,
 ): Promise<UploadResult> {
   const succeeded: string[] = [];
   const failed: string[] = [];
-  files.forEach(async file => {
-    try {
-      await upload(file);
-      succeeded.push(file.name);
-    } catch {
-      failed.push(file.name);
-    }
+  const results = await Promise.allSettled(files.map(file => upload(file)));
+  results.forEach((result, index) => {
+    const file = files[index];
+    if (!file) return;
+    if (result.status === 'fulfilled') succeeded.push(file.name);
+    else failed.push(file.name);
   });
   return { succeeded, failed };
 }

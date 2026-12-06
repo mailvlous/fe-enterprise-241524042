@@ -1,12 +1,31 @@
 export function formatRupiah(amount: string): string {
-  return 'Rp' + Number(amount).toLocaleString('id-ID');
+  if (!/^\d+$/.test(amount)) throw new Error(`Nominal tidak valid: ${amount}`);
+  return 'Rp' + amount.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 
 export function toClaimId(raw: unknown): string {
-  return String(Number(raw));
+  if (typeof raw === 'string' && /^\d+$/.test(raw)) return raw;
+  throw new TypeError('ID klaim harus berupa string angka');
 }
+
+const MONTHS = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
 
 // lossDate = tanggal kalender dari backend, mis. "2026-10-10"
 export function formatLossDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const [year, month, day] = iso.split('-');
+  if (!year || !month || !day) throw new Error(`Tanggal tidak valid: ${iso}`);
+  return `${Number(day)} ${MONTHS[Number(month) - 1]} ${year}`;
 }

@@ -6,7 +6,7 @@ export const claimQueries = {
   all: ['claims'] as const,
   register: (filter: RegisterFilter) =>
     queryOptions({
-      queryKey: [...claimQueries.all, 'register'],
+      queryKey: [...claimQueries.all, 'register', filter],
       queryFn: ({ signal }) => listClaims(filter, signal),
       staleTime: 15_000,
     }),

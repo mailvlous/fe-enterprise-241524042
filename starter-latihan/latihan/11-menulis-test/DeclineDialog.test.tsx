@@ -18,19 +18,65 @@ beforeEach(() => {
 });
 afterEach(() => server.events.removeAllListeners());
 
-// Contoh cara membuat server menjawab 422 untuk satu test:
-//   server.use(http.post('/api/claims/:id/actions/decline', () =>
-//     HttpResponse.json({ title: 'Data tidak valid', errors: [{ field: 'note', message: 'Catatan minimal 10 karakter' }] }, { status: 422 })));
-// Contoh membuat jaringan lambat (lalu diteruskan ke server palsu):
-//   server.use(http.post('/api/claims/:id/actions/decline', async () => { await delay(150); }));
-// Klaim dengan versi usang (server akan menjawab 409): claimFixture({ version: 6 })
+const ACTION_URL = '/api/claims/:id/actions/decline';
+
+async function setup(claim = claimFixture()) {
+  const { user } = renderWithProviders(<DeclineDialog claim={claim} />);
+  return { user };
+}
 
 describe('Latihan 11: DeclineDialog', () => {
-  it.todo('alasan wajib: pesan error terhubung ke isian Alasan dan TIDAK ada request yang terkirim');
-  it.todo('422 dari server: pesan error tampil di isian yang bersangkutan');
-  it.todo('409 dari server: banner "Klaim sudah diubah"');
-  it.todo('klik ganda pada Kirim: hanya satu request dengan satu Idempotency-Key');
-});
+  it('alasan wajib: pesan error terhubung ke isian Alasan dan TIDAK ada request yang terkirim', async () => {
+    const { user } = await setup();
+    await user.click(screen.getByRole('button', { name: 'Kirim' }));
 
-// Supaya import contoh di atas tidak dianggap tidak terpakai sebelum kamu menulis test:
-void [screen, waitFor, http, HttpResponse, delay, db, claimFixture, renderWithProviders, DeclineDialog];
+    const reason = screen.getByLabelText('Alasan');
+    expect(reason).toHaveAttribute('aria-invalid', 'true');
+    expect(reason).toHaveAccessibleDescription('Alasan wajib dipilih');
+
+    await new Promise(r => setTimeout(r, 50));
+    expect(posts).toHaveLength(0);
+  });
+
+  it('422 dari server: pesan error tampil di isian yang bersangkutan', async () => {
+    server.use(
+      http.post(ACTION_URL, () =>
+        HttpResponse.json(
+          { title: 'Data tidak valid', errors: [{ field: 'note', message: 'Catatan minimal 10 karakter' }] },
+          { status: 422 },
+        ),
+      ),
+    );
+    const { user } = await setup();
+    await user.selectOptions(screen.getByLabelText('Alasan'), 'NOT_COVERED');
+    await user.type(screen.getByLabelText('Catatan'), 'pendek');
+    await user.click(screen.getByRole('button', { name: 'Kirim' }));
+
+    const note = screen.getByLabelText('Catatan');
+    await waitFor(() => expect(note).toHaveAccessibleDescription('Catatan minimal 10 karakter'));
+    expect(note).toHaveAttribute('aria-invalid', 'true');
+    expect(posts).toHaveLength(1);
+  });
+
+  it('409 dari server: banner "Klaim sudah diubah"', async () => {
+    const { user } = await setup(claimFixture({ version: 6 }));
+    await user.selectOptions(screen.getByLabelText('Alasan'), 'NOT_COVERED');
+    await user.click(screen.getByRole('button', { name: 'Kirim' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Klaim sudah diubah');
+    expect(posts).toHaveLength(1);
+  });
+
+  it('klik ganda pada Kirim: hanya satu request dengan satu Idempotency-Key', async () => {
+    server.use(http.post(ACTION_URL, async () => { await delay(150); }));
+    const { user } = await setup();
+    await user.selectOptions(screen.getByLabelText('Alasan'), 'NOT_COVERED');
+    await user.dblClick(screen.getByRole('button', { name: 'Kirim' }));
+
+    await waitFor(() => expect(db.transactions).toHaveLength(1));
+    expect(posts).toHaveLength(1);
+    expect(posts[0]!.key).toBeTruthy();
+    expect(posts[0]!.ifMatch).toBe('"7"');
+  });
+});

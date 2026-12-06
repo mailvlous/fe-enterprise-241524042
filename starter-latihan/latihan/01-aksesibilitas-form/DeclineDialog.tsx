@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { DECLINE_REASONS } from '@/domain/claim';
 import './gaya.css';
 
@@ -6,49 +6,85 @@ interface Props {
   onSubmit: (value: { reason: string; note: string }) => void;
 }
 
-// Bekerja dengan mouse... tapi coba pakai keyboard saja.
 export function DeclineDialog({ onSubmit }: Props) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
 
-  const submit = () => {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const openerRef = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+  const reasonId = useId();
+  const noteId = useId();
+  const errorId = useId();
+
+  useEffect(() => {
+    if (open) dialogRef.current?.showModal();
+  }, [open]);
+
+  const close = () => {
+    dialogRef.current?.close();
+  };
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
     if (!reason) {
       setError('Alasan wajib dipilih');
       return;
     }
+    setError('');
     onSubmit({ reason, note });
-    setOpen(false);
+    close();
   };
 
   return (
     <>
-      <div className="btn btn-danger" onClick={() => setOpen(true)}>
+      <button ref={openerRef} type="button" className="btn btn-danger" onClick={() => setOpen(true)}>
         Decline
-      </div>
+      </button>
 
       {open && (
-        <div className="modal">
-          <div className="modal-title">Decline klaim</div>
+        <dialog
+          ref={dialogRef}
+          className="modal"
+          aria-labelledby={titleId}
+          onClose={() => {
+            setOpen(false);
+            openerRef.current?.focus();
+          }}
+        >
+          <h2 id={titleId} className="modal-title">Decline klaim</h2>
 
-          <select value={reason} onChange={e => setReason(e.target.value)}>
-            <option value="">Pilih alasan…</option>
-            {DECLINE_REASONS.map(r => (
-              <option key={r.value} value={r.value}>{r.label}</option>
-            ))}
-          </select>
-          {error && <div className="error">{error}</div>}
+          <form className="modal-form" onSubmit={submit}>
+            <label htmlFor={reasonId}>
+              Alasan
+              <select
+                id={reasonId}
+                value={reason}
+                onChange={e => setReason(e.target.value)}
+                aria-invalid={error ? 'true' : undefined}
+                aria-describedby={error ? errorId : undefined}
+              >
+                <option value="">Pilih alasan…</option>
+                {DECLINE_REASONS.map(r => (
+                  <option key={r.value} value={r.value}>{r.label}</option>
+                ))}
+              </select>
+            </label>
+            {error && <div id={errorId} className="error">{error}</div>}
 
-          <input placeholder="Catatan" value={note} onChange={e => setNote(e.target.value)} />
+            <label htmlFor={noteId}>
+              Catatan
+              <input id={noteId} value={note} onChange={e => setNote(e.target.value)} />
+            </label>
 
-          <div className="modal-actions">
-            <button onClick={() => setOpen(false)}>Batal</button>
-            <div className="btn btn-danger" onClick={submit}>
-              Kirim
+            <div className="modal-actions">
+              <button type="button" onClick={close}>Batal</button>
+              <button type="submit" className="btn btn-danger">Kirim</button>
             </div>
-          </div>
-        </div>
+          </form>
+        </dialog>
       )}
     </>
   );
